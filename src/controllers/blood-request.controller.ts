@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import bloodRequestService from '../services/blood-request.service';
 import batchApproveService from '../services/redis-batch.service';
+import { isRedisEnabled } from '../config/redis.config';
 
 export class BloodRequestController {
     async createRequest(req: Request, res: Response) {
@@ -59,6 +60,10 @@ export class BloodRequestController {
     */
     async toggleApproval(req: Request, res: Response) {
         try {
+            if (!isRedisEnabled) {
+                return res.status(503).json({ message: 'Redis is disabled. Batch approval is unavailable.' });
+            }
+
             const adminId = (req as any).user.userId;
             const requestId = req.params.id as string;
             const action = req.body.action; //add or remove
@@ -97,6 +102,10 @@ export class BloodRequestController {
     */
     async submitBatchApproval(req: Request, res: Response) {
         try {
+            if (!isRedisEnabled) {
+                return res.status(503).json({ message: 'Redis is disabled. Batch approval is unavailable.' });
+            }
+
             const adminId = (req as any).user.userId;
 
             // Step 1: Fetch all pending approvals from Redis

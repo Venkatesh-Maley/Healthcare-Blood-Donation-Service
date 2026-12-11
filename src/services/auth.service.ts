@@ -2,6 +2,7 @@ import userRepository from '../repositories/user.repository';
 import { IUser } from '../models/user.model';
 import * as jwtUtil from '../utils/jwt.util';
 import rateLimitService from './rate-limit.service';
+import { isRedisEnabled } from '../config/redis.config';
 
 export class AuthService {
     async register(userData: Partial<IUser>) {
@@ -22,7 +23,7 @@ export class AuthService {
         const isProduction = process.env.NODE_ENV === 'production';
 
         // 1. Check if user is blocked (Skip in Production)
-        if (!isProduction && await rateLimitService.isBlocked(email)) {
+        if (!isProduction && isRedisEnabled && await rateLimitService.isBlocked(email)) {
             const minutesLeft = await rateLimitService.getRemainingTime(email);
             throw new Error(`Too many login attempts. Please try again in ${minutesLeft} minutes.`);
         }
@@ -31,14 +32,14 @@ export class AuthService {
 
         // 2. Validate credentials
         if (!user || !(await user.comparePassword(password))) {
-            if (!isProduction) {
+            if (!isProduction && isRedisEnabled) {
                 await rateLimitService.incrementAttempts(email);
             }
             throw new Error('Invalid credentials');
         }
 
         // 3. Success: Reset attempts (Skip in Production)
-        if (!isProduction) {
+        if (!isProduction && isRedisEnabled) {
             await rateLimitService.resetAttempts(email);
         }
 

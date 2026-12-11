@@ -119,7 +119,10 @@ JWT_REFRESH_SECRET=your_refresh_secret
 ACCESS_TOKEN_EXPIRY=15m
 REFRESH_TOKEN_EXPIRY=7d
 REDIS_URL=redis://localhost:6379
+ENABLE_REDIS=false
 ```
+
+Redis is optional. Redis is initialized and used only when `ENABLE_REDIS=true`. When it is `false` or omitted, `REDIS_URL` is ignored, login works without Redis-backed rate limiting, and Redis-dependent batch approval is unavailable.
 
 ## 📡 API Endpoints
 
